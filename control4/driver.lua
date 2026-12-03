@@ -11,7 +11,7 @@
 -- CONSTANTS
 -- ═══════════════════════════════════════════════════════════════════════════
 
-DRIVER_VERSION = "1.0.0"
+DRIVER_VERSION = "2.0.0"
 HTTP_TIMEOUT   = 5000    -- ms
 
 -- CEC logical address names for logging
@@ -43,6 +43,9 @@ INPUT_PHYSICAL_ADDRESSES = {
     [7] = 0x7000,
     [8] = 0x8000,
 }
+
+-- TV proxy binding (driver.xml <proxies>)
+PROXY_BINDING = 5001
 
 -- Control4 input connection IDs
 INPUT_BINDING_BASE = 2001 -- HDMI 1 = 2001, HDMI 2 = 2002, etc.
@@ -230,7 +233,7 @@ function ApplyCecState(jsonStr)
     if c4Power and c4Power ~= g_lastTvPower then
         g_lastTvPower = c4Power
         g_powerState  = c4Power
-        C4:SendToProxy(1, "POWER_STATE_CHANGED", { POWER_STATE = c4Power })
+        C4:SendToProxy(PROXY_BINDING, "POWER_STATE_CHANGED", { POWER_STATE = c4Power })
         dbg("CEC push: power → " .. c4Power)
     end
 
@@ -240,7 +243,7 @@ function ApplyCecState(jsonStr)
         g_lastActiveInput = inputNum
         g_currentInput    = inputNum
         local bindingId   = INPUT_BINDING_BASE + inputNum - 1
-        C4:SendToProxy(1, "INPUT_CHANGED", { INPUT = tostring(bindingId) })
+        C4:SendToProxy(PROXY_BINDING, "INPUT_CHANGED", { INPUT = tostring(bindingId) })
         dbg("CEC push: active input → HDMI " .. inputNum .. " (binding " .. bindingId .. ")")
     end
 
@@ -248,12 +251,12 @@ function ApplyCecState(jsonStr)
     local vol = tonumber(s.volume) or -1
     if vol >= 0 and vol ~= g_lastVolume then
         g_lastVolume = vol
-        C4:SendToProxy(1, "VOLUME_CHANGED", { VOLUME_LEVEL = tostring(vol) })
+        C4:SendToProxy(PROXY_BINDING, "VOLUME_CHANGED", { VOLUME_LEVEL = tostring(vol) })
     end
     local mute = s.mute
     if mute ~= nil and mute ~= g_lastMute then
         g_lastMute = mute
-        C4:SendToProxy(1, "MUTE_CHANGED", { MUTE = (mute == true) and "True" or "False" })
+        C4:SendToProxy(PROXY_BINDING, "MUTE_CHANGED", { MUTE = (mute == true) and "True" or "False" })
     end
 end
 
@@ -369,7 +372,7 @@ end
 function SetOnline()
     if not g_isOnline then
         g_isOnline = true
-        C4:SendToProxy(1, "ONLINE_CHANGED", { STATE = "True" })
+        C4:SendToProxy(PROXY_BINDING, "ONLINE_CHANGED", { STATE = "True" })
         SetupTcpConnection()
         dbg("Dongle is ONLINE")
     end
@@ -378,7 +381,7 @@ end
 function SetOffline()
     if g_isOnline then
         g_isOnline = false
-        C4:SendToProxy(1, "ONLINE_CHANGED", { STATE = "False" })
+        C4:SendToProxy(PROXY_BINDING, "ONLINE_CHANGED", { STATE = "False" })
         C4:UpdateProperty("Driver Status", "Offline")
         dbg("Dongle is OFFLINE")
     end
@@ -505,7 +508,7 @@ function PowerOn()
 
     -- Optimistic update — C4 gets immediate feedback
     g_powerState = "ON"
-    C4:SendToProxy(1, "POWER_STATE_CHANGED", { POWER_STATE = "ON" })
+    C4:SendToProxy(PROXY_BINDING, "POWER_STATE_CHANGED", { POWER_STATE = "ON" })
 end
 
 function PowerOff()
@@ -519,7 +522,7 @@ function PowerOff()
 
     -- Optimistic update
     g_powerState = "OFF"
-    C4:SendToProxy(1, "POWER_STATE_CHANGED", { POWER_STATE = "OFF" })
+    C4:SendToProxy(PROXY_BINDING, "POWER_STATE_CHANGED", { POWER_STATE = "OFF" })
 end
 
 function SetInput(inputNum)
@@ -537,7 +540,7 @@ function SetInput(inputNum)
     SendCEC(15, {0x86, hiB, loB}, function(strData)
         g_currentInput = inputNum
         local bindingId = INPUT_BINDING_BASE + inputNum - 1
-        C4:SendToProxy(1, "INPUT_CHANGED", { INPUT = tostring(bindingId) })
+        C4:SendToProxy(PROXY_BINDING, "INPUT_CHANGED", { INPUT = tostring(bindingId) })
         dbg("Input switched to HDMI " .. inputNum)
     end)
 
@@ -546,7 +549,7 @@ function SetInput(inputNum)
     g_currentInput    = inputNum
     g_lastActiveInput = inputNum
     local bindingId = INPUT_BINDING_BASE + inputNum - 1
-    C4:SendToProxy(1, "INPUT_CHANGED", { INPUT = tostring(bindingId) })
+    C4:SendToProxy(PROXY_BINDING, "INPUT_CHANGED", { INPUT = tostring(bindingId) })
 end
 
 function VolumeUp()

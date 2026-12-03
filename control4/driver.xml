@@ -6,8 +6,8 @@
     <name>CEC-Dongle HDMI-CEC TV Proxy</name>
     <model>CEC-TV-1</model>
     <created>2026-03-07 00:00:00</created>
-    <modified>2026-03-07 00:00:00</modified>
-    <version>1</version>
+    <modified>2026-12-03 00:00:00</modified>
+    <version>2</version>
     <small>devices_sm/cec_dongle.gif</small>
     <large>devices_lg/cec_dongle.gif</large>
     <control>lua_gen</control>
@@ -17,49 +17,16 @@
     <combo>true</combo>
     <OnlineChanged>OnlineChanged</OnlineChanged>
 
-    <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <!-- PROPERTIES                                                         -->
-    <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <properties>
-        <property>
-            <name>Dongle IP Address</name>
-            <type>STRING</type>
-            <default></default>
-            <readonly>false</readonly>
-        </property>
-        <property>
-            <name>Poll Interval (seconds)</name>
-            <type>RANGED_INTEGER</type>
-            <minimum>5</minimum>
-            <maximum>300</maximum>
-            <default>30</default>
-            <readonly>false</readonly>
-        </property>
-        <property>
-            <name>HDMI Input Count</name>
-            <type>RANGED_INTEGER</type>
-            <minimum>1</minimum>
-            <maximum>8</maximum>
-            <default>4</default>
-            <readonly>false</readonly>
-        </property>
-        <property>
-            <name>Driver Status</name>
-            <type>STRING</type>
-            <default>Not Connected</default>
-            <readonly>true</readonly>
-        </property>
-        <property>
-            <name>Debug Mode</name>
-            <type>LIST</type>
-            <items>
-                <item>Off</item>
-                <item>On</item>
-            </items>
-            <default>Off</default>
-            <readonly>false</readonly>
-        </property>
-    </properties>
+    <proxies qty="1">
+        <proxy proxybindingid="5001" primary="True" name="TV">tv</proxy>
+    </proxies>
+
+    <capabilities>
+        <has_discrete_input_select>True</has_discrete_input_select>
+        <has_up_down_volume_control>True</has_up_down_volume_control>
+        <has_toggle_mute_control>True</has_toggle_mute_control>
+        <has_audio>True</has_audio>
+    </capabilities>
 
     <!-- ═══════════════════════════════════════════════════════════════════ -->
     <!-- CONNECTIONS — TV Proxy (video out) + network                       -->
@@ -67,7 +34,7 @@
     <connections>
         <!-- TV proxy connection: Control4 sees this as a TV -->
         <connection>
-            <id>1</id>
+            <id>5001</id>
             <facing>6</facing>
             <connectionname>TV</connectionname>
             <type>2</type>  <!-- Video -->
@@ -169,105 +136,148 @@
         </connection>
     </connections>
 
-    <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <!-- COMMANDS                                                           -->
-    <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <commands>
-        <!-- Power -->
-        <command>
-            <name>Power On</name>
-            <description>Turn on the TV via CEC</description>
-        </command>
-        <command>
-            <name>Power Off</name>
-            <description>Send CEC Standby to TV</description>
-        </command>
-
-        <!-- Volume -->
-        <command>
-            <name>Volume Up</name>
-            <description>CEC Volume Up</description>
-        </command>
-        <command>
-            <name>Volume Down</name>
-            <description>CEC Volume Down</description>
-        </command>
-        <command>
-            <name>Mute Toggle</name>
-            <description>CEC Mute Toggle</description>
-        </command>
-
-        <!-- Input -->
-        <command>
-            <name>Input HDMI 1</name>
-            <description>Switch to HDMI 1 via CEC Set Stream Path</description>
-        </command>
-        <command>
-            <name>Input HDMI 2</name>
-            <description>Switch to HDMI 2 via CEC Set Stream Path</description>
-        </command>
-        <command>
-            <name>Input HDMI 3</name>
-            <description>Switch to HDMI 3 via CEC Set Stream Path</description>
-        </command>
-        <command>
-            <name>Input HDMI 4</name>
-            <description>Switch to HDMI 4 via CEC Set Stream Path</description>
-        </command>
-
-        <!-- Status / Query -->
-        <command>
-            <name>Query TV Power Status</name>
-            <description>Send CEC 0x8F to TV requesting its current power state (reply updates state tracker)</description>
-        </command>
-        <command>
-            <name>Request Active Source</name>
-            <description>Broadcast CEC 0x85 to ask which device is the active source</description>
-        </command>
-        <command>
-            <name>Poll CEC State</name>
-            <description>Immediately read decoded CEC TV state from the dongle</description>
-        </command>
-
-        <!-- Raw CEC -->
-        <command>
-            <name>Send Raw CEC</name>
-            <description>Send arbitrary CEC command</description>
-            <params>
-                <param>
-                    <name>Destination</name>
-                    <type>RANGED_INTEGER</type>
-                    <minimum>0</minimum>
-                    <maximum>15</maximum>
-                </param>
-                <param>
-                    <name>Data</name>
-                    <type>STRING</type>
-                </param>
-            </params>
-        </command>
-    </commands>
-
-    <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <!-- ACTIONS (Composer Pro UI)                                          -->
-    <!-- ═══════════════════════════════════════════════════════════════════ -->
-    <actions>
-        <action>
-            <name>Poll Device Status</name>
-            <command>PollStatus</command>
-        </action>
-        <action>
-            <name>Refresh CEC Log</name>
-            <command>RefreshLog</command>
-        </action>
-        <action>
-            <name>Poll CEC State</name>
-            <command>PollCecState</command>
-        </action>
-    </actions>
-
     <config>
         <script file="driver.lua"/>
-        <documentation file="www/documentation.rtf"/>
+
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <!-- PROPERTIES                                                         -->
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <properties>
+            <property>
+                <name>Dongle IP Address</name>
+                <type>STRING</type>
+                <default></default>
+                <readonly>false</readonly>
+            </property>
+            <property>
+                <name>Poll Interval (seconds)</name>
+                <type>RANGED_INTEGER</type>
+                <minimum>5</minimum>
+                <maximum>300</maximum>
+                <default>30</default>
+                <readonly>false</readonly>
+            </property>
+            <property>
+                <name>HDMI Input Count</name>
+                <type>RANGED_INTEGER</type>
+                <minimum>1</minimum>
+                <maximum>8</maximum>
+                <default>4</default>
+                <readonly>false</readonly>
+            </property>
+            <property>
+                <name>Driver Status</name>
+                <type>STRING</type>
+                <default>Not Connected</default>
+                <readonly>true</readonly>
+            </property>
+            <property>
+                <name>Debug Mode</name>
+                <type>LIST</type>
+                <items>
+                    <item>Off</item>
+                    <item>On</item>
+                </items>
+                <default>Off</default>
+                <readonly>false</readonly>
+            </property>
+        </properties>
+
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <!-- COMMANDS                                                           -->
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <commands>
+            <!-- Power -->
+            <command>
+                <name>Power On</name>
+                <description>Turn on the TV via CEC</description>
+            </command>
+            <command>
+                <name>Power Off</name>
+                <description>Send CEC Standby to TV</description>
+            </command>
+
+            <!-- Volume -->
+            <command>
+                <name>Volume Up</name>
+                <description>CEC Volume Up</description>
+            </command>
+            <command>
+                <name>Volume Down</name>
+                <description>CEC Volume Down</description>
+            </command>
+            <command>
+                <name>Mute Toggle</name>
+                <description>CEC Mute Toggle</description>
+            </command>
+
+            <!-- Input -->
+            <command>
+                <name>Input HDMI 1</name>
+                <description>Switch to HDMI 1 via CEC Set Stream Path</description>
+            </command>
+            <command>
+                <name>Input HDMI 2</name>
+                <description>Switch to HDMI 2 via CEC Set Stream Path</description>
+            </command>
+            <command>
+                <name>Input HDMI 3</name>
+                <description>Switch to HDMI 3 via CEC Set Stream Path</description>
+            </command>
+            <command>
+                <name>Input HDMI 4</name>
+                <description>Switch to HDMI 4 via CEC Set Stream Path</description>
+            </command>
+
+            <!-- Status / Query -->
+            <command>
+                <name>Query TV Power Status</name>
+                <description>Send CEC 0x8F to TV requesting its current power state (reply updates state tracker)</description>
+            </command>
+            <command>
+                <name>Request Active Source</name>
+                <description>Broadcast CEC 0x85 to ask which device is the active source</description>
+            </command>
+            <command>
+                <name>Poll CEC State</name>
+                <description>Immediately read decoded CEC TV state from the dongle</description>
+            </command>
+
+            <!-- Raw CEC -->
+            <command>
+                <name>Send Raw CEC</name>
+                <description>Send arbitrary CEC command</description>
+                <params>
+                    <param>
+                        <name>Destination</name>
+                        <type>RANGED_INTEGER</type>
+                        <minimum>0</minimum>
+                        <maximum>15</maximum>
+                    </param>
+                    <param>
+                        <name>Data</name>
+                        <type>STRING</type>
+                    </param>
+                </params>
+            </command>
+        </commands>
+
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <!-- ACTIONS (Composer Pro UI)                                          -->
+        <!-- ═══════════════════════════════════════════════════════════════════ -->
+        <actions>
+            <action>
+                <name>Poll Device Status</name>
+                <command>PollStatus</command>
+            </action>
+            <action>
+                <name>Refresh CEC Log</name>
+                <command>RefreshLog</command>
+            </action>
+            <action>
+                <name>Poll CEC State</name>
+                <command>PollCecState</command>
+            </action>
+        </actions>
     </config>
 </devicedata>
